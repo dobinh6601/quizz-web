@@ -152,6 +152,13 @@ ol.steps li + li { margin-top: 6px; }
 .pq .pe { white-space: pre-wrap; margin-top: 4px; }
 .pq.none .qt::after { content: " — chưa có đáp án"; color: var(--warn); font-weight: 400; }
 .warns { margin: 6px 0 0; padding-left: 18px; color: var(--warn); }
+.qimg { display: block; max-width: 100%; height: auto; margin: 8px 0; background: #fff; border-radius: 6px; padding: 2px; }
+.opt .qimg { margin: 4px 0; }
+.qimg { cursor: zoom-in; }
+.imgview { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.88); overflow: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(var(--top) + 56px) 12px calc(var(--bottom) + 24px); }
+.imgview img { display: block; margin: 0 auto; background: #fff; border-radius: 6px; max-width: none; }
+.imgview .x { position: fixed; top: calc(var(--top) + 10px); right: 12px; min-height: 38px; }
 </style>
 </head>
 <body>
@@ -200,6 +207,19 @@ function fmtDate(t) {
     d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 }
 const playable = b => b.questions.filter(q => q.options.length >= 2 && q.correct.length);
+/* Chữ có ảnh: dấu [[hình:mã]] trong câu hỏi / phương án / lời giải -> ảnh (dữ liệu trong q.images) */
+const IMG_URI = /^data:image\/(png|jpe?g|gif|webp|bmp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+function rich(s, images) {
+  return esc(String(s == null ? "" : s).replace(/\n*(\[\[hình:[0-9a-f]{6,16}\]\])\n*/g, "$1"))
+    .replace(/\[\[hình:([0-9a-f]{6,16})\]\]/g, (_, id) => images && IMG_URI.test(images[id] || "")
+      ? `<img class="qimg" src="${images[id]}" alt="Hình">` : `<span class="muted">[hình]</span>`);
+}
+function cleanImages(images) {
+  const out = {};
+  for (const [k, v] of Object.entries(images && typeof images === "object" ? images : {}))
+    if (/^[0-9a-f]{6,16}$/.test(k) && IMG_URI.test(String(v))) out[k] = String(v);
+  return out;
+}
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 
 /* ============================================================ trộn đáp án (giống bản Windows) */
@@ -239,6 +259,7 @@ function cleanQuestion(q) {
   return {
     id: String(q.id || uid()), text: q.text, options, correct: [...new Set(correct)].sort((a, b) => a - b),
     explanation: String(q.explanation || ""), ai: !!q.ai, ai_confidence: String(q.ai_confidence || ""),
+    ...(q.images && Object.keys(q.images).length ? { images: cleanImages(q.images) } : {}),
   };
 }
 function banksFromJson(data) {
@@ -279,9 +300,9 @@ function reviewImport(fileName, r, reparse) {
     const draw = () => {
       const ok = r.questions.filter(q => q.correct.length).length, missing = r.questions.length - ok;
       const preview = r.questions.map((q, k) => `<div class="pq${q.correct.length ? "" : " none"}">
-        <div class="qt">${k + 1}. ${esc(q.text)}</div>
-        ${q.options.map((o, i) => `<div class="po${q.correct.includes(i) ? " ok" : ""}">${LETTERS[i]}. ${esc(o)}</div>`).join("")}
-        ${q.explanation ? `<div class="pe muted small">💡 ${esc(q.explanation)}</div>` : ""}</div>`).join("");
+        <div class="qt">${k + 1}. ${rich(q.text, q.images)}</div>
+        ${q.options.map((o, i) => `<div class="po${q.correct.includes(i) ? " ok" : ""}">${LETTERS[i]}. ${rich(o, q.images)}</div>`).join("")}
+        ${q.explanation ? `<div class="pe muted small">💡 ${rich(q.explanation, q.images)}</div>` : ""}</div>`).join("");
       box.innerHTML = `<div class="row"><b class="grow" style="font-size:18px">📄 Nhập đề từ file</b>
         <button class="btn ghost" style="min-height:36px" data-close>Hủy</button></div>
         <p class="muted small" style="margin:4px 0 10px">${esc(fileName)}</p>
@@ -423,7 +444,8 @@ function historyPayload(all) {
       items.forEach(it => {
         const q = byId[it.qid];
         questions[q.id] = { id: q.id, number: "", text: q.text, options: q.options, correct: q.correct,
-          explanation: q.explanation, ...(q.ai ? { ai: true, ai_confidence: q.ai_confidence } : {}) };
+          explanation: q.explanation, ...(q.ai ? { ai: true, ai_confidence: q.ai_confidence } : {}),
+          ...(q.images && Object.keys(q.images).length ? { images: q.images } : {}) };
       });
       attempts.push({ id: h.id, bankPcId: bank ? bank.pcId || "" : "", bankName: bank ? bank.name : h.bankName || "Bộ đề",
         mode: h.mode, correct: h.correct, total: h.total, elapsed: h.elapsed, date: h.date,
@@ -501,6 +523,18 @@ async function sendHistory() {
     body.innerHTML = `<p style="color:var(--bad)">✗ ${esc(e instanceof SyncError ? e.message : "Lỗi: " + e.message)}</p>`;
   }
 }
+/* chạm vào ảnh trong câu hỏi -> xem cỡ lớn (kéo / vuốt để xem hết bảng) */
+document.addEventListener("click", e => {
+  const img = e.target.closest && e.target.closest("img.qimg");
+  if (!img) return;
+  e.preventDefault(); e.stopPropagation();
+  const v = document.createElement("div");
+  v.className = "imgview";
+  const w = Math.max(img.naturalWidth * 1.4, Math.min(innerWidth - 24, img.naturalWidth * 2));
+  v.innerHTML = `<button class="btn x">Đóng ✕</button><img src="${img.getAttribute("src")}" style="width:${Math.round(w)}px" alt="Hình">`;
+  v.addEventListener("click", ev => { if (ev.target === v || ev.target.classList.contains("x")) v.remove(); });
+  document.body.appendChild(v);
+}, true);
 $("#file").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) importFiles(f); });
 
 /* ============================================================ điều hướng */
@@ -684,7 +718,7 @@ function renderQuiz(app) {
     if (show) { if (q.correct.includes(orig)) cls += " right"; else if (chosen) cls += " wrong"; }
     else if (chosen) cls += " sel";
     opts += `<button class="${cls}" data-o="${orig}" ${show ? "disabled" : ""}><span class="l">${LETTERS[disp]}</span>
-      <span class="t">${esc(q.options[orig])}</span></button>`;
+      <span class="t">${rich(q.options[orig], q.images)}</span></button>`;
   });
   let after = "";
   if (show) {
@@ -692,7 +726,7 @@ function renderQuiz(app) {
     after = `<div class="explain"><div class="verdict ${right ? "ok" : "bad"}">${it.answer.length
       ? (right ? "✓ Chính xác" : "✗ Chưa đúng") : "Chưa trả lời"} — đáp án: ${letters}</div>
       ${q.ai ? `<div style="margin:4px 0"><span class="badge ${q.ai_confidence === "thấp" ? "low" : "ai"}">🤖 AI gợi ý${q.ai_confidence === "thấp" ? " · độ tin cậy thấp" : ""}</span> <span class="muted small">đáp án do AI giải, có thể sai</span></div>` : ""}
-      ${q.explanation ? `<div class="note">💡 ${esc(q.explanation)}</div>` : ""}</div>`;
+      ${q.explanation ? `<div class="note">💡 ${rich(q.explanation, q.images)}</div>` : ""}</div>`;
   } else if (multi) {
     after = `<div class="muted small" style="margin-bottom:8px">Câu này có ${q.correct.length} đáp án đúng — chọn đủ rồi ${s.mode === "practice" ? "bấm <b>Kiểm tra</b>" : "chuyển câu"}.</div>`;
   }
@@ -712,7 +746,7 @@ function renderQuiz(app) {
     ${s.finished ? (!it.answer.length ? `<span class="badge low">Bỏ trống</span>` : isRight(it)
       ? `<span class="badge right">Đúng</span>` : `<span class="badge wrong">Sai</span>`)
       : `<button class="btn ghost flag ${it.flagged ? "on" : ""}" style="min-height:34px;padding:0 10px" id="flag">⚑ ${it.flagged ? "Đã đánh dấu" : "Đánh dấu"}</button>`}</div>
-  <div class="qtext">${esc(q.text)}</div>
+  <div class="qtext">${rich(q.text, q.images)}</div>
   <div id="opts">${opts}</div>${after}
   <div class="pad-nav"></div>
   <div class="navbar"><div class="in">
