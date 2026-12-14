@@ -134,8 +134,8 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .score .big { font-size: 46px; font-weight: 800; line-height: 1.1; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom) + 100px); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 30; max-width: 90vw; text-align: center; }
 details summary { cursor: pointer; font-weight: 600; }
-ol.steps { padding-left: 20px; margin: 8px 0 0; }
-ol.steps li + li { margin-top: 6px; }
+ol.steps, ul.steps { padding-left: 20px; margin: 8px 0 0; }
+ol.steps li + li, ul.steps li + li { margin-top: 6px; }
 .hidden { display: none !important; }
 .code { width: 100%; min-height: 56px; text-align: center; font: 700 28px/1 ui-monospace, Menlo, Consolas, monospace;
   letter-spacing: 3px; border: 2px solid var(--border); border-radius: 12px; background: var(--bg); text-transform: uppercase; }
@@ -613,9 +613,43 @@ function discardSession() {
   store.session = null; save(); render();
 }
 
+/* ------------------------------------------------------------ có gì mới
+   Mục mới nhất ở đầu, n tăng dần. tools/deploy_web.py --notes "ý 1|ý 2" tự thêm mục mới khi đăng web.
+   Người đã dùng web thấy bảng này một lần sau khi mở bản mới; người mới mở lần đầu thì không. */
+const CHANGES = [
+  { n: 1, date: "14/12/2026", items: [
+    "Nhập đề trực tiếp từ file Word (.docx), PDF và .txt ngay trên điện thoại.",
+    "Đọc được file xem lại bài làm Moodle/LMS: lấy đáp án và giải thích từ phần phản hồi.",
+    "Giữ hình ảnh và công thức trong đề khi nhập từ Word/PDF.",
+    "Giao diện Giáng sinh 🎄.",
+    "Trang gửi một tín hiệu ẩn danh để biết có bao nhiêu máy đang dùng (không kèm bộ đề, điểm hay thông tin cá nhân)." ] },
+];
+const SEEN_KEY = "quizz.seen";
+function changesHtml(list) {
+  return list.map(c => `<div class="card"><b>${esc(c.date)}</b><ul class="steps">${
+    c.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
+}
+function openWhatsNew(list = CHANGES.slice(0, 3)) {
+  openSheet(`<div class="row"><b class="grow" style="font-size:18px">🎁 Có gì mới</b>
+    <button class="btn ghost" style="min-height:36px" data-close>Đóng</button></div>${changesHtml(list)}
+    <button class="btn block big" data-close>Đã hiểu</button>`);
+}
+function whatsNewOnStart() {
+  try {
+    const top = CHANGES[0].n, seen = +localStorage.getItem(SEEN_KEY) || 0;
+    if (seen >= top) return;
+    localStorage.setItem(SEEN_KEY, String(top));
+    const used = store.banks.length || Object.keys(store.history || {}).length;   // người mới thì không hiện
+    if (!used) return;
+    const fresh = CHANGES.filter(c => c.n > seen).slice(0, 3);
+    setTimeout(() => { if (!$(".sheet-bg")) openWhatsNew(fresh); }, 400);
+  } catch (e) { /* không ảnh hưởng tới app */ }
+}
+
 /* ------------------------------------------------------------ hướng dẫn */
 function renderHelp(app) {
   app.innerHTML = `<div class="top"><button class="back" onclick="go('library')">‹ Quay lại</button><h1>Hướng dẫn</h1></div>
+  <button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="openWhatsNew()">🎁 Có gì mới (${esc(CHANGES[0].date)})</button>
   <div class="card"><b>1. Lấy bộ đề từ máy tính (bằng mã)</b><ol class="steps">
     <li>Trên máy tính: Quizz → <b>Thư viện đề</b> → <b>📱 Gửi sang điện thoại</b> → hiện mã 8 ký tự.</li>
     <li>Ở đây: <b>📥 Nhận đề</b> → nhập mã. Bộ đề đã có sẽ được cập nhật, lịch sử điểm vẫn giữ.</li>
@@ -949,6 +983,7 @@ heartbeat();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) heartbeat(); });
 if (store.session && !store.session.finished) view = { name: "library" };
 render();
+whatsNewOnStart();
 </script>
 </body>
 </html>
