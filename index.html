@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quizz</title>
 <meta name="description" content="Làm bài trắc nghiệm từ bộ đề Quizz trên điện thoại">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#0f2a1f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,16 +16,17 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root {
-  --bg: #f3f4f8; --card: #ffffff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b;
-  --primary: #4f46e5; --primary-soft: #eef2ff; --ok: #16a34a; --ok-soft: #dcfce7;
+  /* giao diện Giáng sinh: đỏ - xanh thông, tuyết rơi */
+  --bg: #f7f2ea; --card: #ffffff; --border: #eadfce; --text: #1c2b23; --muted: #6b7b71;
+  --primary: #be123c; --primary-soft: #ffe4e6; --ok: #16a34a; --ok-soft: #dcfce7; --snow: #b9cde0;
   --bad: #dc2626; --bad-soft: #fee2e2; --warn: #b45309; --warn-soft: #fef3c7;
   --radius: 14px; --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8;
-    --primary: #6366f1; --primary-soft: #2e3270; --ok: #22c55e; --ok-soft: #14432a;
+    --bg: #0b1d16; --card: #133427; --border: #25503f; --text: #eef7f1; --muted: #9dbcad;
+    --primary: #e11d48; --primary-soft: #4a1726; --ok: #22c55e; --ok-soft: #14432a; --snow: #ffffff;
     --bad: #f87171; --bad-soft: #4c1d1d; --warn: #fbbf24; --warn-soft: #47360f;
   }
 }
@@ -37,7 +38,7 @@ body {
 }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
-.wrap { max-width: 640px; margin: 0 auto; padding: calc(var(--top) + 12px) 16px calc(var(--bottom) + 24px); }
+.wrap { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: calc(var(--top) + 12px) 16px calc(var(--bottom) + 24px); }
 .top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .top h1 { font-size: 22px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logo { width: 34px; height: 34px; border-radius: 10px; flex: none; }
@@ -143,6 +144,17 @@ ol.steps li + li { margin-top: 6px; }
   color: var(--primary); background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px 8px; margin: 10px 0 4px;
   user-select: all; -webkit-user-select: all; }
 .sync .row { margin-top: 10px; }
+/* tuyết rơi (sau nội dung, không chặn chạm) */
+.snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.snow i { position: absolute; top: -12px; border-radius: 50%; background: var(--snow); opacity: .85;
+  animation: snowfall linear infinite; }
+@keyframes snowfall {
+  0% { transform: translate3d(0, -12px, 0); }
+  50% { transform: translate3d(14px, 50vh, 0); }
+  100% { transform: translate3d(-6px, 105vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+.xmas { text-align: center; font-size: 13px; color: var(--muted); margin: 18px 0 4px; }
 .text-in { width: 100%; min-height: 46px; padding: 0 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--bg); font-size: 16px; }
 .text-in:focus { outline: none; border-color: var(--primary); }
 .pq { border-top: 1px solid var(--border); padding: 10px 0; font-size: 14px; word-wrap: break-word; }
@@ -162,6 +174,7 @@ ol.steps li + li { margin-top: 6px; }
 </style>
 </head>
 <body>
+<div class="snow" aria-hidden="true"></div>
 <div id="app" class="wrap"></div>
 <input type="file" id="file" multiple class="hidden"
   accept=".json,.docx,.pdf,.txt,application/json,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
@@ -535,6 +548,16 @@ document.addEventListener("click", e => {
   v.addEventListener("click", ev => { if (ev.target === v || ev.target.classList.contains("x")) v.remove(); });
   document.body.appendChild(v);
 }, true);
+/* tuyết rơi */
+(function () {
+  const box = $(".snow");
+  for (let k = 0; k < 28; k++) {
+    const f = document.createElement("i"), r = 2 + Math.random() * 4;
+    Object.assign(f.style, { left: Math.random() * 100 + "vw", width: r + "px", height: r + "px",
+      animationDuration: 9 + Math.random() * 10 + "s", animationDelay: -Math.random() * 19 + "s" });
+    box.appendChild(f);
+  }
+})();
 $("#file").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) importFiles(f); });
 
 /* ============================================================ điều hướng */
@@ -551,7 +574,7 @@ const standalone = window.navigator.standalone === true || matchMedia("(display-
 /* ------------------------------------------------------------ thư viện */
 function renderLibrary(app) {
   const s = store.session;
-  let html = `<div class="top"><img class="logo" src="icons/icon-192.png" alt=""><h1>Bôm Beo🌸</h1>
+  let html = `<div class="top"><img class="logo" src="icons/icon-192.png" alt=""><h1>Anh nhớ em ❤️</h1>
     <button class="btn ghost" onclick="go('help')" aria-label="Hướng dẫn">?</button></div>`;
   if (!standalone) {
     html += `<div class="notice">📲 <b>Thêm vào màn hình chính</b> để mở như app: ${isIOS
@@ -582,6 +605,7 @@ function renderLibrary(app) {
         ${best != null ? ` <span class="badge best">🏆 ${best.toFixed(1)}/10</span>` : ""}</button>`;
     }
   }
+  html += `<div class="xmas">🎄 Giáng sinh an lành 🎁</div>`;
   app.innerHTML = html;
 }
 function discardSession() {
