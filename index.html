@@ -642,7 +642,9 @@ function renderHelp(app) {
   </ol></div>
   <div class="card small muted">Bộ đề và điểm lưu trên điện thoại này. Khi gửi/nhận bằng mã, dữ liệu được mã hóa bằng chính mã đó
     trước khi đi qua máy chủ trung chuyển (ntfy.sh) và tự xóa sau khoảng 3 giờ — máy chủ không đọc được nội dung.
-    Gỡ biểu tượng hoặc xóa dữ liệu trang web sẽ mất bộ đề trên máy — khi đó chỉ cần nhận lại từ máy tính.</div>`;
+    Gỡ biểu tượng hoặc xóa dữ liệu trang web sẽ mất bộ đề trên máy — khi đó chỉ cần nhận lại từ máy tính.
+    Khi mở, trang gửi một tín hiệu ẩn danh (mã máy ngẫu nhiên, loại máy) để biết có bao nhiêu máy đang dùng —
+    không kèm bộ đề, điểm hay thông tin cá nhân.</div>`;
 }
 
 /* ------------------------------------------------------------ chọn chế độ */
@@ -920,6 +922,31 @@ window.addEventListener("pagehide", stopTimer);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+/* ------------------------------------------------------------ tín hiệu ẩn danh "máy này đang dùng web"
+   Chỉ gửi: mã máy ngẫu nhiên (tạo trên máy, không gắn với người dùng), loại máy (điện thoại/máy tính),
+   mở dạng app đã cài hay tab trình duyệt. Không gửi bộ đề, điểm hay thông tin cá nhân.
+   Xem bằng tools/web_users.py (ntfy.sh giữ tin khoảng 12 giờ). */
+const PING = { topic: "quizz-web-5c4bfff53a724ad3d638bb36", every: 30 * 60 * 1000 };
+function heartbeat(force) {
+  try {
+    if (!force && !/\.github\.io$/.test(location.hostname)) return;   // không đếm khi chạy thử trên máy
+    if (!navigator.onLine) return;
+    const last = +localStorage.getItem("quizz.ping") || 0;
+    if (!force && Date.now() - last < PING.every) return;
+    let id = localStorage.getItem("quizz.device");
+    if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("quizz.device", id); }
+    localStorage.setItem("quizz.ping", String(Date.now()));
+    const body = JSON.stringify({
+      d: id,
+      k: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? "phone" : "pc",
+      a: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true ? 1 : 0,
+    });
+    fetch(`https://ntfy.sh/${PING.topic}`, { method: "POST", body, keepalive: true, headers: { "Firebase": "no" } }).catch(() => {});
+  } catch (e) { /* không ảnh hưởng tới app */ }
+}
+heartbeat();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) heartbeat(); });
 if (store.session && !store.session.finished) view = { name: "library" };
 render();
 </script>
