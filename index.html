@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quizz</title>
 <meta name="description" content="Làm bài trắc nghiệm từ bộ đề Quizz trên điện thoại">
-<meta name="theme-color" content="#0f2a1f">
+<meta name="theme-color" content="#b3161b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,17 +16,17 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root {
-  /* giao diện Giáng sinh: đỏ - xanh thông, tuyết rơi */
-  --bg: #f7f2ea; --card: #ffffff; --border: #eadfce; --text: #1c2b23; --muted: #6b7b71;
-  --primary: #be123c; --primary-soft: #ffe4e6; --ok: #16a34a; --ok-soft: #dcfce7; --snow: #b9cde0;
+  /* giao diện Tết: đỏ - vàng, cánh hoa mai hoa đào rơi */
+  --bg: #fff6e5; --card: #ffffff; --border: #f0dcb8; --text: #3b1512; --muted: #86665a;
+  --primary: #c0181f; --primary-soft: #fdebc3; --ok: #16a34a; --ok-soft: #dcfce7;
   --bad: #dc2626; --bad-soft: #fee2e2; --warn: #b45309; --warn-soft: #fef3c7;
   --radius: 14px; --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b1d16; --card: #133427; --border: #25503f; --text: #eef7f1; --muted: #9dbcad;
-    --primary: #e11d48; --primary-soft: #4a1726; --ok: #22c55e; --ok-soft: #14432a; --snow: #ffffff;
+    --bg: #1f0b0b; --card: #341515; --border: #5e2c25; --text: #fdf1e0; --muted: #d0a894;
+    --primary: #e5383b; --primary-soft: #4a2410; --ok: #22c55e; --ok-soft: #14432a;
     --bad: #f87171; --bad-soft: #4c1d1d; --warn: #fbbf24; --warn-soft: #47360f;
   }
 }
@@ -144,17 +144,19 @@ ol.steps li + li, ul.steps li + li { margin-top: 6px; }
   color: var(--primary); background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px 8px; margin: 10px 0 4px;
   user-select: all; -webkit-user-select: all; }
 .sync .row { margin-top: 10px; }
-/* tuyết rơi (sau nội dung, không chặn chạm) */
-.snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.snow i { position: absolute; top: -12px; border-radius: 50%; background: var(--snow); opacity: .85;
-  animation: snowfall linear infinite; }
-@keyframes snowfall {
-  0% { transform: translate3d(0, -12px, 0); }
-  50% { transform: translate3d(14px, 50vh, 0); }
-  100% { transform: translate3d(-6px, 105vh, 0); }
+/* cánh hoa rơi (sau nội dung, không chặn chạm) */
+.petals { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.petals i { position: absolute; top: -16px; border-radius: 85% 0 85% 40%; opacity: .8; animation: petalfall linear infinite; }
+@keyframes petalfall {
+  0% { transform: translate3d(0, -16px, 0) rotate(0); }
+  25% { transform: translate3d(22px, 26vh, 0) rotate(130deg); }
+  50% { transform: translate3d(-8px, 52vh, 0) rotate(220deg); }
+  75% { transform: translate3d(18px, 78vh, 0) rotate(330deg); }
+  100% { transform: translate3d(-10px, 105vh, 0) rotate(460deg); }
 }
-@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
-.xmas { text-align: center; font-size: 13px; color: var(--muted); margin: 18px 0 4px; }
+@media (prefers-reduced-motion: reduce) { .petals { display: none; } }
+.tet { text-align: center; font-size: 14px; font-weight: 600; color: var(--primary); margin: 22px 0 4px; }
+.tet img { display: block; margin: 0 auto 8px; }
 .text-in { width: 100%; min-height: 46px; padding: 0 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--bg); font-size: 16px; }
 .text-in:focus { outline: none; border-color: var(--primary); }
 .pq { border-top: 1px solid var(--border); padding: 10px 0; font-size: 14px; word-wrap: break-word; }
@@ -174,7 +176,7 @@ ol.steps li + li, ul.steps li + li { margin-top: 6px; }
 </style>
 </head>
 <body>
-<div class="snow" aria-hidden="true"></div>
+<div class="petals" aria-hidden="true"></div>
 <div id="app" class="wrap"></div>
 <input type="file" id="file" multiple class="hidden"
   accept=".json,.docx,.pdf,.txt,application/json,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
@@ -548,13 +550,13 @@ document.addEventListener("click", e => {
   v.addEventListener("click", ev => { if (ev.target === v || ev.target.classList.contains("x")) v.remove(); });
   document.body.appendChild(v);
 }, true);
-/* tuyết rơi */
+/* cánh hoa rơi */
 (function () {
-  const box = $(".snow");
-  for (let k = 0; k < 28; k++) {
-    const f = document.createElement("i"), r = 2 + Math.random() * 4;
-    Object.assign(f.style, { left: Math.random() * 100 + "vw", width: r + "px", height: r + "px",
-      animationDuration: 9 + Math.random() * 10 + "s", animationDelay: -Math.random() * 19 + "s" });
+  const box = $(".petals"), colors = ["#fbbf24", "#f99ab4", "#ffd130", "#f47c9f"];
+  for (let k = 0; k < 24; k++) {
+    const f = document.createElement("i"), r = 7 + Math.random() * 7;
+    Object.assign(f.style, { left: Math.random() * 100 + "vw", width: r + "px", height: r + "px", background: colors[k % 4],
+      animationDuration: 11 + Math.random() * 11 + "s", animationDelay: -Math.random() * 22 + "s" });
     box.appendChild(f);
   }
 })();
@@ -605,7 +607,7 @@ function renderLibrary(app) {
         ${best != null ? ` <span class="badge best">🏆 ${best.toFixed(1)}/10</span>` : ""}</button>`;
     }
   }
-  html += `<div class="xmas">🎄 Giáng sinh an lành 🎁</div>`;
+  html += `<div class="tet"><img src="icons/tet-tree.png" alt="" width="136" height="150"><div>🧧 Chúc mừng năm mới 🌸</div></div>`;
   app.innerHTML = html;
 }
 function discardSession() {
@@ -617,11 +619,13 @@ function discardSession() {
    Mục mới nhất ở đầu, n tăng dần. tools/deploy_web.py --notes "ý 1|ý 2" tự thêm mục mới khi đăng web.
    Người đã dùng web thấy bảng này một lần sau khi mở bản mới; người mới mở lần đầu thì không. */
 const CHANGES = [
+  { n: 2, date: "30/12/2026", items: [
+    "Giao diện Tết 🌸: nền đỏ - vàng, cánh hoa mai hoa đào rơi, chậu hoa treo bao lì xì.",
+    "Biểu tượng mới hình hoa mai." ] },
   { n: 1, date: "14/12/2026", items: [
     "Nhập đề trực tiếp từ file Word (.docx), PDF và .txt ngay trên điện thoại.",
     "Đọc được file xem lại bài làm Moodle/LMS: lấy đáp án và giải thích từ phần phản hồi.",
     "Giữ hình ảnh và công thức trong đề khi nhập từ Word/PDF.",
-    "Giao diện Giáng sinh 🎄.",
     "Trang gửi một tín hiệu ẩn danh để biết có bao nhiêu máy đang dùng (không kèm bộ đề, điểm hay thông tin cá nhân)." ] },
 ];
 const SEEN_KEY = "quizz.seen";
